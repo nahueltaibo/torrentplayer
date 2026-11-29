@@ -19,3 +19,6 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# Called from JavaScript, so R8 cannot see it is used.
+-keepclassmembers class * { @android.webkit.JavascriptInterface <methods>; }
