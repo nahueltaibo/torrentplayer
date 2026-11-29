@@ -122,7 +122,7 @@ pub fn watch_score(seeders: Option<u32>, peers: Option<u32>, quality: &Quality) 
 }
 
 /// Points a web-seeded result adds to its [`watch_score`] (0 without a web seed): it tops up
-/// availability to [`WEB_SEED_AVAILABILITY`] and cancels the penalty for unknown or few
+/// availability to 20 points (about 12 seeders) and cancels the penalty for unknown or few
 /// seeders, since the web server always has every piece.
 #[must_use]
 pub fn web_seed_points(result: &SearchResult) -> f64 {
