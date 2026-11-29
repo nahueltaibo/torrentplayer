@@ -24,6 +24,13 @@ ignore = [
   { id = "RUSTSEC-2026-0370", reason = "merged into zbus 6; via keyring's Linux store" },
   { id = "RUSTSEC-2026-0371", reason = "merged into zbus 6; via keyring's Linux store" },
   { id = "RUSTSEC-2026-0372", reason = "merged into zbus 6; via keyring's Linux store" },
+  # chrono is unmaintained; no vulnerability is reported. It comes from the vendored
+  # librqbit-dht. Remove when librqbit-dht moves to jiff or time.
+  { id = "RUSTSEC-2026-0543", reason = "unmaintained only; via vendored librqbit-dht" },
+  # curve25519-dalek < 5.1 miscomputes on its AVX-512 backend, which 4.1.3 selects only when
+  # built with nightly; releases build on stable, and x25519 (boringtun's only use) is
+  # unaffected. Remove when boringtun moves to curve25519-dalek >= 5.1.
+  { id = "RUSTSEC-2026-0620", reason = "stable builds never select the AVX-512 backend" },
 ]
 
 [licenses]

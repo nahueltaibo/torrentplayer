@@ -38,6 +38,7 @@ function result(title: string, changes: Partial<SearchResultDto> = {}): SearchRe
     license: null,
     health: null,
     suspicious: false,
+    webSeed: false,
     quality: {
       resolution: '1080p',
       hdr: false,

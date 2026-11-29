@@ -23,6 +23,7 @@
     "allow-search-torrents-progressive",
     "allow-cancel-search",
     "allow-prefetch-torrents",
+    "allow-find-tracks",
     "allow-fetch-thumbnails",
     "allow-preview-frame",
     "allow-torrent-details",

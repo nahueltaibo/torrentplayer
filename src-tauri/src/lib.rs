@@ -35,6 +35,7 @@ mod search;
 mod settings;
 mod subtitles;
 mod thumbnails;
+mod tracks;
 mod window;
 
 use std::path::PathBuf;
@@ -201,6 +202,7 @@ pub fn run() -> anyhow::Result<()> {
             app.manage(preload::PreloadState::default());
             app.manage(prefetch::PrefetchState::default());
             app.manage(thumbnails::ThumbnailState::default());
+            app.manage(tracks::TracksState::default());
             app.manage(downloads::DownloadsState::new(saved_queue));
             app.manage(library);
             app.manage(queue);
@@ -231,6 +233,7 @@ pub fn run() -> anyhow::Result<()> {
             search::search_torrents_progressive,
             search::cancel_search,
             prefetch::prefetch_torrents,
+            tracks::find_tracks,
             thumbnails::fetch_thumbnails,
             thumbnails::preview_frame,
             details::torrent_details,

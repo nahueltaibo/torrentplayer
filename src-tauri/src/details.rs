@@ -105,17 +105,45 @@ pub(crate) async fn torrent_details(
         .as_deref()
         .and_then(|m| TorrentSource::parse_link(m).ok())
         .filter(|s| matches!(s, TorrentSource::Magnet(_)));
-    let provider = search.started_provider();
-    let download = download
-        .filter(|d| provider.as_ref().is_some_and(|p| p.is_download_link(d)))
+    let download = fetchable_download(&search, download);
+    Ok(
+        load_details(core, search.started_provider(), hash, magnet, download)
+            .await?
+            .map(dto),
+    )
+}
+
+/// `download` as a URL to fetch, if it is a search provider's own `.torrent` link (see
+/// `SearchState::is_fetchable`).
+pub(crate) fn fetchable_download(search: &SearchState, download: Option<String>) -> Option<Url> {
+    download
+        .filter(|d| search.is_fetchable(d))
         .and_then(|d| match TorrentSource::parse_link(&d) {
             Ok(TorrentSource::Url(url)) => Some(url),
             _ => None,
-        });
+        })
+}
+
+/// Fetches a torrent's metadata (metadata only: through `download`, else the magnet link) for
+/// at most [`LOAD_TIMEOUT`], and returns what it says. `pacer` paces emberglow download links.
+pub(crate) async fn load_details(
+    core: Arc<crate::core::Core>,
+    pacer: Option<torrentplayer_search::EmberglowProvider>,
+    hash: Option<String>,
+    magnet: Option<TorrentSource>,
+    download: Option<Url>,
+) -> Result<Option<torrentplayer_torrent::details::TorrentDetails>, IpcError> {
+    if let Some(hash) = &hash
+        && let Some(details) = core.engine.torrent_details(hash)
+    {
+        return Ok(Some(details));
+    }
     let fetched = tokio::time::timeout(LOAD_TIMEOUT, async {
         match (download, magnet) {
             (Some(url), fallback) => {
-                search.pace(url.as_str()).await;
+                if let Some(pacer) = &pacer {
+                    pacer.pace(url.as_str()).await;
+                }
                 core.engine
                     .prefetch_download(url, hash.as_deref(), fallback)
                     .await
@@ -128,7 +156,7 @@ pub(crate) async fn torrent_details(
     })
     .await
     .map_err(|_| IpcError::from(torrentplayer_torrent::EngineError::MetadataTimeout))??;
-    Ok(core.engine.torrent_details(&fetched).map(dto))
+    Ok(core.engine.torrent_details(&fetched))
 }
 
 /// Whether `link` may be opened in the system browser: an http(s) URL with a host, no

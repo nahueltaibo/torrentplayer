@@ -7,6 +7,11 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Search also covers the Internet Archive's music, live recordings, and films. Its torrents always have a web seed, so they play without peers.
+- A search in the Music category ranks lossless and high-bitrate audio first, never picks a video, and lists matching **Songs** found inside the top albums and discographies, to play or queue on their own.
+
 ## [0.3.3] - 2026-10-28
 
 ### Fixed

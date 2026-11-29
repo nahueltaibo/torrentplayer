@@ -60,7 +60,7 @@ including the player controls overlaid on the video.
 | `torrentplayer-player`             | Placeholder for the planned libmpv wrapper; the only crate meant to hold FFI `unsafe`; not used by the app yet                                                                      | FFI (planned)         | 2     |
 | `torrentplayer-course`             | Video detection, filtering, natural sort, course grouping; no I/O; placeholder, not used by the app yet                                                                             | No                    | 3     |
 | `torrentplayer-library`            | Play queue (versioned JSON, atomic writes); SQLite library, progress, resume positions                                                                                              | No                    | 1, 4  |
-| `torrentplayer-search`             | Search: emberglow event stream (fan-out fallback), strict parsing, merging, relevance and watch-score ranking, best pick                                                            | No                    | 4     |
+| `torrentplayer-search`             | Search: emberglow event stream (fan-out fallback) and the Internet Archive combined, strict parsing, merging, relevance, watch-score, and music ranking, best pick, song matching   | No                    | 4     |
 | `torrentplayer-settings`           | Settings model, defaults and ranges, validated patches, migrations, versioned JSON store (schema 5), OS credential store                                                            | No                    | 5     |
 | `torrentplayer-net`                | Network modes, WireGuard, SOCKS5, kill switch, incoming peers and UPnP                                                                                                              | No                    | 5     |
 | `torrentplayer-bench`              | Streaming benchmarks: local seeders with link emulation, public swarms, suites and reports (see [Performance](performance.md))                                                      | No                    | –     |
@@ -95,7 +95,7 @@ normal one when it is restored.
 
 ### Search, preload, and prefetch
 
-A search reads search.emberglow.tech's event stream (`torrentplayer_search::EmberglowProvider`): one
+A search asks the Internet Archive (`torrentplayer_search::InternetArchiveProvider`) alongside the main index, merging both as they answer (`torrentplayer_search::CombinedProvider`). It reads search.emberglow.tech's event stream (`torrentplayer_search::EmberglowProvider`): one
 request, one event per indexer as it answers, parsed by a bounded server-sent-events reader
 and merged and ranked by TorrentPlayer as results arrive. Without the stream it falls back to asking
 the indexers in small groups. `src-tauri/src/search.rs` forwards progress to the webview at

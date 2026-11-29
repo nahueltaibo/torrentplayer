@@ -7,6 +7,7 @@ import {
   formatPeers,
   formatPublished,
   holdOrder,
+  isMusicSearch,
   looksLikeLink,
   pendingSourcesLabel,
   prefetchRequests,
@@ -16,8 +17,11 @@ import {
   searchDelay,
   framePossible,
   thumbnailRequests,
+  trackName,
+  trackRequests,
   withRecent,
   withRecentEntry,
+  withTrackMatch,
 } from './search';
 
 const invoke = vi.fn();
@@ -300,5 +304,64 @@ describe('thumbnails', () => {
       ['a', 3],
       ['d', 4],
     ]);
+  });
+});
+
+describe('song search', () => {
+  it('treats searches limited to audio categories as music', () => {
+    expect(isMusicSearch([3000])).toBe(true);
+    expect(isMusicSearch([3000, 3040])).toBe(true);
+    expect(isMusicSearch([])).toBe(false);
+    expect(isMusicSearch([2000, 3000])).toBe(false);
+  });
+
+  it('looks inside the first results that can be fetched and are not videos', () => {
+    const r = (key: string, kind: QualityDto['kind'], magnet: string | null = `m:${key}`) => ({
+      key,
+      title: `Album ${key}`,
+      magnet,
+      download: null,
+      infoHash: null,
+      quality: { kind },
+    });
+    const results = [
+      r('a', 'audio'),
+      r('v', 'video'),
+      r('x', 'audio', null),
+      r('b', 'unknown'),
+      r('c', 'audio'),
+    ];
+    expect(trackRequests(results, 2).map((t) => t.key)).toEqual(['a', 'b']);
+    expect(trackRequests(results, 2)[0]).toEqual({
+      key: 'a',
+      title: 'Album a',
+      magnet: 'm:a',
+      download: null,
+      infoHash: null,
+    });
+  });
+
+  it('names tracks by file name without folders or extension', () => {
+    expect(trackName('Pink Floyd/1973 - Dark Side/04 - Time.flac')).toBe('04 - Time');
+    expect(trackName('Album\\03 Money.mp3')).toBe('03 Money');
+    expect(trackName('.hidden')).toBe('.hidden');
+  });
+
+  it('keeps the best matches, once each', () => {
+    const m = (key: string, index: number, score: number) => ({
+      key,
+      infoHash: key,
+      index,
+      path: `${key}/${String(index)}.mp3`,
+      length: 1,
+      score,
+    });
+    let matches = withTrackMatch([], m('a', 1, 10), 2);
+    matches = withTrackMatch(matches, m('b', 2, 25), 2);
+    matches = withTrackMatch(matches, m('a', 1, 10), 2);
+    matches = withTrackMatch(matches, m('c', 3, 5), 2);
+    expect(matches.map((x) => x.key)).toEqual(['b', 'a']);
+    const upload = { ...m('d', 9, 30), path: 'b/2.mp3' };
+    expect(withTrackMatch(matches, upload, 2), 'another upload of the same file').toEqual(matches);
   });
 });

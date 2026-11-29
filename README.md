@@ -216,7 +216,8 @@ phone home. Its only network traffic is:
 - **BitTorrent traffic** for what you play or queue, directly with that torrent's peers (and its
   trackers, the DHT, or its web seeds).
 - **Searches you run**, sent to the public index at
-  [search.emberglow.tech](https://search.emberglow.tech), which sees your search terms. Search is
+  [search.emberglow.tech](https://search.emberglow.tech) and to the
+  [Internet Archive](https://archive.org), which both see your search terms. Search is
   optional: you can always paste a magnet link or open a `.torrent` file instead.
 - **`.torrent` files** you link to, fetched from where they are hosted.
 - **The public-IP check** in the status bar, which asks [icanhazip.com](https://icanhazip.com)
