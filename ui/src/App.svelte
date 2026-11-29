@@ -1850,6 +1850,9 @@
     flex: 1;
     flex-direction: column;
     min-width: 0;
+    /* On phones `.app` is a column; without this the content grows to fit every result and
+       `.view` never scrolls. */
+    min-height: 0;
   }
 
   .view {
