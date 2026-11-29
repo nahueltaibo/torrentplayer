@@ -1,7 +1,12 @@
 [workspace]
 resolver = "3"
 members = ["crates/*", "src-tauri"]
-exclude = ["vendor/librqbit-dht", "vendor/librqbit-tracker-comms", "vendor/tokio-wireguard"]
+exclude = [
+    "vendor/librqbit-dht",
+    "vendor/librqbit-tracker-comms",
+    "vendor/rustls-platform-verifier",
+    "vendor/tokio-wireguard",
+]
 
 [workspace.package]
 version = "0.3.3"
@@ -134,3 +139,6 @@ librqbit-dht = { path = "vendor/librqbit-dht" }
 # every session (see vendor/librqbit-tracker-comms/TORRENTPLAYER.md). Used by librqbit and
 # torrentplayer-swarm alike.
 librqbit-tracker-comms = { path = "vendor/librqbit-tracker-comms" }
+# The HTTPS certificate verifier reqwest uses, vendored so Android checks certificates with
+# WebPKI and the system CA store (see vendor/rustls-platform-verifier/TORRENTPLAYER.md).
+rustls-platform-verifier = { path = "vendor/rustls-platform-verifier" }

@@ -19,5 +19,3 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
-# Called from Rust over JNI, so R8 cannot see it is used.
--keep, includedescriptorclasses class org.rustls.platformverifier.** { *; }

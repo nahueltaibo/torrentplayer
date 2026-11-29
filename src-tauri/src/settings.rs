@@ -789,7 +789,10 @@ pub(crate) async fn choose_download_dir(
 /// Mobile has no folder picker: downloads stay in the app's own storage.
 #[cfg(mobile)]
 #[allow(clippy::unused_async, reason = "matches the desktop signature")]
-async fn pick_download_dir(_window: &tauri::WebviewWindow, _state: &SettingsState) -> Option<String> {
+async fn pick_download_dir(
+    _window: &tauri::WebviewWindow,
+    _state: &SettingsState,
+) -> Option<String> {
     None
 }
 
