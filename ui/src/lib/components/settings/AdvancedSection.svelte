@@ -177,6 +177,7 @@
         class="wide"
         type="text"
         spellcheck="false"
+        autocapitalize="off"
         autocomplete="off"
         placeholder="On PATH"
         readonly

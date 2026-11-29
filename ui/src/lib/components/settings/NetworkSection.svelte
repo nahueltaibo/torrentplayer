@@ -343,6 +343,7 @@
         class="wide"
         type="text"
         spellcheck="false"
+        autocapitalize="off"
         autocomplete="off"
         placeholder="10.64.0.1"
         value={n.socks5.host}
@@ -378,6 +379,7 @@
         id="network-user"
         type="text"
         spellcheck="false"
+        autocapitalize="off"
         autocomplete="off"
         value={n.socks5.username ?? ''}
         aria-describedby="network-user-help"
@@ -670,6 +672,7 @@
           id="wireguard-text"
           rows="5"
           spellcheck="false"
+          autocapitalize="off"
           autocomplete="off"
           placeholder="[Interface]&#10;PrivateKey = …&#10;Address = …&#10;&#10;[Peer]&#10;PublicKey = …&#10;Endpoint = …"
           bind:value={importText}></textarea>

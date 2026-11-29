@@ -42,6 +42,7 @@
       {id}
       type="text"
       spellcheck="false"
+      autocapitalize="off"
       autocomplete="off"
       readonly
       value={path}

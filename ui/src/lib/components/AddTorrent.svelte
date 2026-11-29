@@ -527,6 +527,7 @@
       aria-label="Search, or paste a magnet or torrent link"
       autocomplete="off"
       spellcheck="false"
+      autocapitalize="off"
       list={recent.length > 0 ? 'recent-searches' : undefined}
     />
     <button type="submit" disabled={busy || link.trim().length === 0}>
