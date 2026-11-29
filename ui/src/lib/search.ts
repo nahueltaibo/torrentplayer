@@ -8,6 +8,8 @@ import type { QualityDto } from './bindings/QualityDto';
 import type { PrefetchRequest } from './bindings/PrefetchRequest';
 import type { SearchResultDto } from './bindings/SearchResultDto';
 import type { ThumbnailRequest } from './bindings/ThumbnailRequest';
+import type { TrackMatchDto } from './bindings/TrackMatchDto';
+import type { TrackSearchRequest } from './bindings/TrackSearchRequest';
 import { mayNotPlay } from './files';
 
 /** Whether input is a link to add directly rather than words to search for. */
@@ -200,4 +202,60 @@ export function qualityNotes(quality: QualityDto): string[] {
     notes.push(quality.label);
   }
   return notes;
+}
+
+/** Whether a search was limited to audio categories (Torznab 3000–3999): a music search. */
+export function isMusicSearch(categories: readonly number[]): boolean {
+  return categories.length > 0 && categories.every((id) => id >= 3000 && id <= 3999);
+}
+
+/**
+ * The results to look inside for songs: the first `count` that can be fetched (a magnet or a
+ * download link) and are not videos.
+ */
+export function trackRequests(
+  results: readonly (Pick<SearchResultDto, 'key' | 'title' | 'magnet' | 'download' | 'infoHash'> & {
+    quality: Pick<QualityDto, 'kind'>;
+  })[],
+  count: number,
+): TrackSearchRequest[] {
+  return results
+    .filter((r) => r.quality.kind !== 'video' && (r.magnet !== null || r.download !== null))
+    .slice(0, count)
+    .map((r) => ({
+      key: r.key,
+      title: r.title,
+      magnet: r.magnet,
+      download: r.download,
+      infoHash: r.infoHash,
+    }));
+}
+
+/** A track's file name without its folders or extension, for example `04 - Time`. */
+export function trackName(path: string): string {
+  const name = path.split(/[/\\]/).pop() ?? path;
+  const dot = name.lastIndexOf('.');
+  return dot > 0 ? name.slice(0, dot) : name;
+}
+
+/**
+ * Adds `match` to `matches`, best score first, once per torrent and file. A file with the same
+ * name and size as one already listed (another upload of it) is left out.
+ */
+export function withTrackMatch(
+  matches: readonly TrackMatchDto[],
+  match: TrackMatchDto,
+  max: number,
+): TrackMatchDto[] {
+  const name = trackName(match.path);
+  if (
+    matches.some(
+      (m) =>
+        (m.key === match.key && m.index === match.index) ||
+        (m.length === match.length && trackName(m.path) === name),
+    )
+  ) {
+    return [...matches];
+  }
+  return [...matches, match].sort((a, b) => b.score - a.score).slice(0, max);
 }

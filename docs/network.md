@@ -45,19 +45,19 @@ reason shown, until the settings are fixed.
 
 ## What each kind of traffic does
 
-| Traffic                                 | Direct                                                                    | SOCKS5 proxy                                   | Kill switch engaged   |
-| --------------------------------------- | ------------------------------------------------------------------------- | ---------------------------------------------- | --------------------- |
-| Peers over TCP, torrentplayer-swarm     | direct                                                                    | through the proxy                              | refused, closed       |
-| Peers over TCP, librqbit (rqbit engine) | direct                                                                    | via the loopback bridge, through the proxy     | refused, closed       |
-| Peers over uTP (librqbit)               | when listening                                                            | **off**                                        | off                   |
-| Incoming peer connections               | when turned on: every interface (see [below](#incoming-peer-connections)) | **never**                                      | closed                |
-| HTTP(S) trackers                        | direct                                                                    | through the proxy (proxy DNS, see [DNS](#dns)) | refused               |
-| UDP trackers                            | direct                                                                    | UDP ASSOCIATE relay                            | refused               |
-| DHT discovery                           | on                                                                        | UDP ASSOCIATE relay (when enabled)             | off                   |
-| Local peer discovery (multicast)        | off                                                                       | off                                            | off                   |
-| `.torrent` file downloads               | direct                                                                    | through the proxy                              | refused               |
-| Search (search.emberglow.tech)          | direct                                                                    | through the proxy                              | refused               |
-| Public-IP check (icanhazip.com)         | direct                                                                    | through the proxy                              | refused, nothing sent |
+| Traffic                                     | Direct                                                                    | SOCKS5 proxy                                   | Kill switch engaged   |
+| ------------------------------------------- | ------------------------------------------------------------------------- | ---------------------------------------------- | --------------------- |
+| Peers over TCP, torrentplayer-swarm         | direct                                                                    | through the proxy                              | refused, closed       |
+| Peers over TCP, librqbit (rqbit engine)     | direct                                                                    | via the loopback bridge, through the proxy     | refused, closed       |
+| Peers over uTP (librqbit)                   | when listening                                                            | **off**                                        | off                   |
+| Incoming peer connections                   | when turned on: every interface (see [below](#incoming-peer-connections)) | **never**                                      | closed                |
+| HTTP(S) trackers                            | direct                                                                    | through the proxy (proxy DNS, see [DNS](#dns)) | refused               |
+| UDP trackers                                | direct                                                                    | UDP ASSOCIATE relay                            | refused               |
+| DHT discovery                               | on                                                                        | UDP ASSOCIATE relay (when enabled)             | off                   |
+| Local peer discovery (multicast)            | off                                                                       | off                                            | off                   |
+| `.torrent` file downloads                   | direct                                                                    | through the proxy                              | refused               |
+| Search (search.emberglow.tech, archive.org) | direct                                                                    | through the proxy                              | refused               |
+| Public-IP check (icanhazip.com)             | direct                                                                    | through the proxy                              | refused, nothing sent |
 
 "Off" means the traffic is not sent at all, never sent around the mode. WireGuard also carries
 DHT and UDP trackers inside its tunnel. In protected modes, peers found by scoped DHT and UDP

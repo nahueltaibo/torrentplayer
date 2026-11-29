@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-find-tracks"
+description = "Enables the find_tracks command without any pre-configured scope."
+commands.allow = ["find_tracks"]
+
+[[permission]]
+identifier = "deny-find-tracks"
+description = "Denies the find_tracks command without any pre-configured scope."
+commands.deny = ["find_tracks"]

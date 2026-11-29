@@ -26,6 +26,7 @@ fn main() {
             "search_torrents_progressive",
             "cancel_search",
             "prefetch_torrents",
+            "find_tracks",
             "fetch_thumbnails",
             "preview_frame",
             "torrent_details",

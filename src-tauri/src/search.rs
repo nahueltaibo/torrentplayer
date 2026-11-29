@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-//! The search commands: search public indexers through the emberglow API, and preload the best
-//! result once it has settled (see [`crate::preload`]).
+//! The search commands: search public indexers through the emberglow API and the Internet
+//! Archive together (see `torrentplayer_search::CombinedProvider`), and preload the best result
+//! once it has settled (see [`crate::preload`]).
 //!
 //! `search_torrents_progressive` sends merged results over a channel as indexers answer (first
 //! results in about half a second; the service streams them, see `torrentplayer_search`), at most
@@ -16,9 +17,9 @@ use tauri::{AppHandle, Manager as _, State};
 use tokio::sync::{OnceCell, mpsc, watch};
 use tokio::time::Instant;
 use torrentplayer_search::{
-    Codec, Container, ContentKind, EmberglowProvider, Playability, Quality, Query, SearchError,
-    SearchProgress, SearchProvider as _, SearchResponse, SearchResult, Settle, SettleAction,
-    Source,
+    Codec, CombinedProvider, Container, ContentKind, EmberglowProvider, InternetArchiveProvider,
+    Playability, Quality, Query, SearchError, SearchProgress, SearchProvider as _, SearchResponse,
+    SearchResult, Settle, SettleAction, Source,
 };
 use ts_rs::TS;
 
@@ -34,11 +35,12 @@ use crate::thumbnails::ThumbnailState;
 /// indexers answering in the first second re-renders the list a few times, not dozens.
 const PROGRESS_INTERVAL: Duration = Duration::from_millis(150);
 
-/// Managed state: the search provider, created on first use. Clones share its result cache,
-/// rate limiter, and indexer list.
+/// Managed state: the search providers, created on first use. Clones of the emberglow provider
+/// share its result cache, rate limiter, and indexer list.
 #[derive(Debug)]
 pub(crate) struct SearchState {
     provider: OnceCell<EmberglowProvider>,
+    archive: OnceCell<InternetArchiveProvider>,
     /// Search requests go through the network manager (proxy, WireGuard tunnel, kill switch).
     network: torrentplayer_net::Network,
     /// One progressive search at a time: a new one stops the one running.
@@ -60,16 +62,53 @@ impl SearchState {
         self.provider.get().cloned()
     }
 
+    /// Whether `link` is a `.torrent` link of a search provider that may be fetched for a
+    /// result's metadata: an emberglow download link or an Internet Archive item torrent.
+    pub(crate) fn is_fetchable(&self, link: &str) -> bool {
+        self.provider
+            .get()
+            .is_some_and(|p| p.is_download_link(link))
+            || self.archive.get().is_some_and(|a| a.is_torrent_link(link))
+    }
+
     pub(crate) fn new(network: torrentplayer_net::Network) -> Self {
         Self {
             provider: OnceCell::new(),
+            archive: OnceCell::new(),
             network,
             searches: Latest::default(),
         }
     }
 
-    /// The provider, configured with the current settings (read on every search, so a change
-    /// applies to the next one). Its cache keys include the adult filter.
+    /// Every provider, searched together, configured with the current settings.
+    async fn providers(&self, settings: &SettingsState) -> Result<CombinedProvider, IpcError> {
+        let emberglow = self.provider(settings).await?;
+        let archive = self
+            .archive
+            .get_or_try_init(|| async {
+                let base = url::Url::parse(torrentplayer_search::ARCHIVE_BASE_URL)
+                    .map_err(|e| IpcError::internal(&e))?;
+                let client = self
+                    .network
+                    .configure_http(InternetArchiveProvider::client_builder())
+                    .map_err(|e| IpcError::internal(&e))?
+                    .build()
+                    .map_err(|e| IpcError::internal(&e))?;
+                Ok::<_, IpcError>(
+                    InternetArchiveProvider::with_client(base, client)
+                        .converts_audio(crate::convert::sidecar().is_some()),
+                )
+            })
+            .await?
+            .clone();
+        Ok(CombinedProvider::new(vec![
+            Box::new(emberglow),
+            Box::new(archive),
+        ]))
+    }
+
+    /// The emberglow provider, configured with the current settings (read on every search, so
+    /// a change applies to the next one). Its cache keys include the adult filter.
     async fn provider(&self, settings: &SettingsState) -> Result<EmberglowProvider, IpcError> {
         let shared = self
             .provider
@@ -249,6 +288,8 @@ pub(crate) struct SearchResultDto {
     pub health: Option<String>,
     /// The listing gave a placeholder seed count, a sign of a fake (its seeders are unknown).
     pub suspicious: bool,
+    /// A web server always serves its files (Internet Archive), so it plays without peers.
+    pub web_seed: bool,
     /// Quality parsed from the title.
     pub quality: QualityDto,
     /// Why it ranks where it does, for example `1080p · 412 seeders · plays in built-in player`.
@@ -278,6 +319,7 @@ impl From<SearchResult> for SearchResultDto {
             license: r.license,
             health: r.health,
             suspicious: r.suspicious,
+            web_seed: r.web_seed,
             reason: r.reason,
             best_pick: r.best_pick,
         }
@@ -383,7 +425,7 @@ pub(crate) async fn search_torrents(
     categories: Option<Vec<u32>>,
 ) -> Result<SearchResponseDto, IpcError> {
     let query = Query::parse(&query)?.with_categories(&categories.unwrap_or_default())?;
-    let provider = state.provider(&settings).await?;
+    let provider = state.providers(&settings).await?;
     let response = provider.search(&query).await?;
     log_finished(&response);
     preload.after_search(&app, &*settings, &response).await;
@@ -411,8 +453,11 @@ pub(crate) async fn search_torrents_progressive(
     if let Some(thumbnails) = handle.try_state::<ThumbnailState>() {
         thumbnails.cancel();
     }
+    if let Some(tracks) = handle.try_state::<crate::tracks::TracksState>() {
+        tracks.cancel();
+    }
     let query = Query::parse(&query)?.with_categories(&categories.unwrap_or_default())?;
-    let provider = state.provider(&settings).await?;
+    let provider = state.providers(&settings).await?;
     let (updates, received) = watch::channel(None);
     let (preloads, decided) = mpsc::unbounded_channel();
     let search = async move {
@@ -685,6 +730,7 @@ mod tests {
             license: None,
             health: None,
             suspicious: false,
+            web_seed: false,
             quality: Quality::parse("Sintel 2010 1080p WEB-DL x264 mp4", None, None),
             watch_score: 0,
             reason: "1080p WEB-DL · 412 seeders · plays in built-in player".into(),

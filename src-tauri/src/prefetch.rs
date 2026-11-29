@@ -100,8 +100,8 @@ enum Fetch {
     Magnet { key: String, source: TorrentSource },
 }
 
-/// What to fetch for `requests`, top first: download links only if they are the search
-/// service's own (see `is_download`), and only the first [`MAX_DOWNLOADS`] of those.
+/// What to fetch for `requests`, top first: download links only if they are a search
+/// provider's own (see `is_download`), and only the first [`MAX_DOWNLOADS`] of those.
 fn plan(requests: &[PrefetchRequest], is_download: impl Fn(&str) -> bool) -> Vec<Fetch> {
     let mut downloads = 0;
     let mut plan = Vec::new();
@@ -162,9 +162,7 @@ pub(crate) async fn prefetch_torrents(
         return Err(IpcError::invalid("Too many results to prefetch."));
     }
     let provider: Option<EmberglowProvider> = search.started_provider();
-    let fetches = plan(&results, |link| {
-        provider.as_ref().is_some_and(|p| p.is_download_link(link))
-    });
+    let fetches = plan(&results, |link| search.is_fetchable(link));
     if fetches.is_empty() || !settings.preload_top_result() {
         return Ok(());
     }

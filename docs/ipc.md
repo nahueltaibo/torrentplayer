@@ -366,10 +366,12 @@ with no credentials, are kept, because the best pick's link is followed without 
 6 s), so TorrentPlayer follows one only to add, preload, or prefetch it (see
 [`prefetch_torrents`](#prefetch_torrents)).
 
+The [Internet Archive](https://archive.org) is searched at the same time (`torrentplayer_search::InternetArchiveProvider`, `GET /advancedsearch.php`): items whose title or creator holds every query word, audio and live recordings (`etree`) for music searches, films for Movies and TV, both for all categories, and nothing for other categories. Items the archive only streams or restricts are left out. Each result's `download` is the item's `https://archive.org/download/<id>/<id>_archive.torrent`, its `category` names the best format (`Audio · FLAC`), its `license` comes from the item's license URL, its seeders are unknown, and `webSeed` is true: the archive serves every file over HTTP, so it plays without peers. `torrentplayer_search::CombinedProvider` merges both providers' results as each one reports and ranks them together. A provider that fails shows up as a failed entry in `indexers`; the search fails only if both do.
+
 Results are ranked by relevance first (titles containing every query word, then more of
 them), then by a watch score: seeders (log-scaled) and swarm health, resolution, source
 (camera copies, telesyncs, and screeners rank last), HDR, whether the built-in player can play
-the container, and a size check that flags fake 4K. The formula is documented in
+the container, a size check that flags fake 4K, and a web seed counting as about 12 seeders. A music search (every category in 3000–3999) adds points for lossless and high-bitrate audio and puts videos after everything else in each relevance group. The formula is documented in
 `crates/torrentplayer-search/src/rank.rs`. Each result carries its parsed `quality`, a short `reason`
 (for example `1080p WEB-DL · 412 seeders · plays in built-in player`), its `quality.kind`
 (`video`, `notVideo` for audio, ebooks, software, and games, or `unknown`; with
@@ -472,7 +474,7 @@ Fetches the torrent details (metadata only) of search results in the background,
 playing any of them starts sooner; only the best pick also preloads video. Pass the results on
 screen, top first (`key`, `magnet`, `download`, `infoHash`): the first 20 usable ones are
 fetched, at most three at a time and each for at most 20 s, and each one's key and info hash are
-sent to `onReady` as it is ready. A result with a download link on the search service is
+sent to `onReady` as it is ready. A result with a download link on the search service, or an Internet Archive item torrent, is
 fetched through it first (plain HTTP when the link serves the `.torrent` file, which also works
 without the DHT; most redirect to a magnet link), the torrent it gives is checked against
 `infoHash` when that is known, and the magnet link is used if the link fails, is refused (16 MiB
@@ -506,6 +508,20 @@ Use `prefetchTorrents(results, onReady)` in `ui/src/lib/ipc.ts` with
 [`PrefetchRequest`](../ui/src/lib/bindings/PrefetchRequest.ts)s. The search page asks for the first
 12 results shown (without the best pick) once the list has held still for 1.5 s, and marks the
 ready ones "details ready".
+
+### `find_tracks`
+
+Looks for songs inside the top results of a music search. Pass the results on screen, top first (`key`, `title`, `magnet`, `download`, `infoHash`): the first 6 are read, three at a time. Each torrent's file list comes from its metadata, fetched like [`torrent_details`](#torrent_details) with `load` when it isn't known yet. An audio file matches when every query word is in the torrent's title or the file's path, and the file name holds at least one that isn't a common word (`the`, `of`, …), so `pink floyd time` finds `04 - Time.flac` in a discography but `the wall` doesn't match every track of that album. Up to 5 matches per torrent go to `onMatch` as each torrent is read, best first. A newer call, or a new search, stops the running one. Failures are only logged. The rule is `torrentplayer_search::tracks`. Starts the engine.
+
+|            |                                                                                                                   |
+| ---------- | ----------------------------------------------------------------------------------------------------------------- |
+| Arguments  | `{ query: string, results: TrackSearchRequest[], onMatch: Channel<TrackMatchDto> }` (at most 200 results)         |
+| Channel    | [`TrackMatchDto`](../ui/src/lib/bindings/TrackMatchDto.ts): `key`, `infoHash`, `index`, `path`, `length`, `score` |
+| Returns    | nothing, once every torrent is read or a newer call or search stops it                                            |
+| Errors     | `invalid-argument` (too many results), `engine` if the engine cannot start                                        |
+| Permission | `allow-find-tracks`                                                                                               |
+
+Use `findTracks(query, results, onMatch)` in `ui/src/lib/ipc.ts`. The search page calls it when a search in the Music category finishes, and lists the matches as Songs above the results, each with Play and Queue for that one file.
 
 ### `fetch_thumbnails`
 

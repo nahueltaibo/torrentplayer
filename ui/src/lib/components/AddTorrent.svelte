@@ -10,6 +10,7 @@
     cancelSearch,
     errorMessage,
     fetchThumbnails,
+    findTracks,
     isIpcError,
     prefetchTorrents,
     preloadStatus,
@@ -19,6 +20,7 @@
     type PreviewFrameDto,
     type SearchResponseDto,
     type SearchResultDto,
+    type TrackMatchDto,
   } from '../ipc';
   import { readTorrentFile } from '../files';
   import {
@@ -35,15 +37,19 @@
     looksLikeLink,
     pendingSourcesLabel,
     framePossible,
+    isMusicSearch,
     prefetchRequests,
     preloadActive,
     searchDelay,
     thumbnailRequests,
+    trackRequests,
     withRecent,
     withRecentEntry,
+    withTrackMatch,
   } from '../search';
   import SearchFiltersBar from './SearchFilters.svelte';
   import SearchResults from './SearchResults.svelte';
+  import TrackMatches from './TrackMatches.svelte';
   import type { QueueEntryState } from '../queue';
 
   interface Props {
@@ -137,6 +143,13 @@
   let thumbnailsTried: ReadonlySet<string> = new Set();
   let thumbnailKey = '';
   let frame = $state<PreviewFrameDto | null>(null);
+  // Songs: once a music search ends, the audio files of its top results that match it (by
+  // search id). Each search is looked inside once.
+  const TRACK_TORRENTS = 6;
+  const MAX_TRACKS = 20;
+  let tracks = $state.raw<ReadonlyMap<number, TrackMatchDto[]>>(new Map());
+  let trackSearch = $state<number | null>(null);
+  let tracksAsked: ReadonlySet<number> = new Set();
 
   const active = $derived(searches.find((s) => s.id === searchId) ?? null);
   const searching = $derived(active?.searching ?? false);
@@ -292,6 +305,39 @@
         }
       })
       .catch(() => undefined);
+  });
+
+  // Looks inside the top results of a finished music search for songs that match it.
+  $effect(() => {
+    const s = active;
+    if (
+      s === null ||
+      s.searching ||
+      s.stopped ||
+      s.response === null ||
+      !isMusicSearch(s.categories) ||
+      untrack(() => tracksAsked.has(s.id))
+    ) {
+      return;
+    }
+    const requests = trackRequests(s.response.results, TRACK_TORRENTS);
+    tracksAsked = new Set([...untrack(() => tracksAsked), s.id]);
+    if (requests.length === 0) {
+      return;
+    }
+    trackSearch = s.id;
+    void findTracks(s.query, requests, (match) => {
+      tracks = new Map([
+        ...tracks,
+        [s.id, withTrackMatch(tracks.get(s.id) ?? [], match, MAX_TRACKS)],
+      ]);
+    })
+      .catch(() => undefined)
+      .finally(() => {
+        if (trackSearch === s.id) {
+          trackSearch = null;
+        }
+      });
   });
 
   // Ready to type as soon as the app opens.
@@ -515,7 +561,9 @@
       <option value={null}>All categories</option>
       {#each categories as choice (choice.value)}
         <option value={choice.value}>
-          {choice.value}{all.length > 0 ? ` (${String(choice.count)})` : ''}
+          {choice.value === 'Audio' ? 'Music' : choice.value}{all.length > 0
+            ? ` (${String(choice.count)})`
+            : ''}
         </option>
       {/each}
     </select>
@@ -573,7 +621,7 @@
   <p class="status" aria-live="polite">
     {#if searching}
       <!-- How many sources are left is shown with the results, out of this live region. -->
-      Searching public indexers…
+      Searching public indexers and the Internet Archive…
       <button type="button" class="link" onclick={stop}>Stop</button>
     {:else if localError ?? error ?? active?.error}
       <span role="alert">{localError ?? error ?? active?.error}</span>
@@ -587,6 +635,25 @@
 
   {#if active?.response && all.length > 0}
     <SearchFiltersBar bind:filters results={all} shown={shown.length} bestPickHidden={pickHidden} />
+  {/if}
+
+  {#if active !== null && isMusicSearch(active.categories)}
+    <TrackMatches
+      matches={tracks.get(active.id) ?? []}
+      results={all}
+      looking={trackSearch === active.id}
+      {isTorrentBusy}
+      onPlay={onPlay
+        ? (result: SearchResultDto, match: TrackMatchDto) => {
+            onPlay(result.link, match.index, match.infoHash);
+          }
+        : undefined}
+      onQueue={onQueue
+        ? (result: SearchResultDto, match: TrackMatchDto) => {
+            onQueue(result, match.index);
+          }
+        : undefined}
+    />
   {/if}
 
   {#if shownResponse && (shown.length > 0 || all.length === 0)}

@@ -184,7 +184,8 @@ import type { SearchResultDto } from './bindings/SearchResultDto';
 export type { IndexerStatusDto, SearchResponseDto, SearchResultDto };
 
 /**
- * Searches public torrent indexers (search.emberglow.tech), in all categories or only
+ * Searches public torrent indexers (search.emberglow.tech) and the Internet Archive, in all
+ * categories or only
  * `categories` (Torznab ids such as 2000 Movies, 5000 TV, 5070 Anime; at most 4, never adult
  * ones). Uncached searches take about 6 s. Results are not license-checked.
  */
@@ -322,6 +323,8 @@ import type { PreviewFrameDto } from './bindings/PreviewFrameDto';
 import type { ThumbnailDto } from './bindings/ThumbnailDto';
 import type { ThumbnailRequest } from './bindings/ThumbnailRequest';
 import type { TorrentDetailsDto } from './bindings/TorrentDetailsDto';
+import type { TrackMatchDto } from './bindings/TrackMatchDto';
+import type { TrackSearchRequest } from './bindings/TrackSearchRequest';
 import type { PreloadPhaseDto } from './bindings/PreloadPhaseDto';
 import type { PreloadStatusDto } from './bindings/PreloadStatusDto';
 import type { QualityDto } from './bindings/QualityDto';
@@ -336,6 +339,8 @@ export type {
   ThumbnailDto,
   ThumbnailRequest,
   TorrentDetailsDto,
+  TrackMatchDto,
+  TrackSearchRequest,
   PreloadStatusDto,
   QualityDto,
   SearchProgressDto,
@@ -383,6 +388,21 @@ export function prefetchTorrents(
   const channel = new Channel<PrefetchedDto>();
   channel.onmessage = onReady;
   return invoke<undefined>('prefetch_torrents', { results, onReady: channel });
+}
+
+/**
+ * Looks for songs matching `query` inside these results (top first; the backend reads the
+ * first 6), calling `onMatch` with each matching audio file as its torrent is read (its
+ * metadata is fetched if need be). Replaces the previous request; a new search also stops it.
+ */
+export function findTracks(
+  query: string,
+  results: TrackSearchRequest[],
+  onMatch: (match: TrackMatchDto) => void,
+): Promise<void> {
+  const channel = new Channel<TrackMatchDto>();
+  channel.onmessage = onMatch;
+  return invoke<undefined>('find_tracks', { query, results, onMatch: channel });
 }
 
 /**

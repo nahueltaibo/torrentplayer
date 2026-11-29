@@ -73,6 +73,10 @@ health: string | null,
  */
 suspicious: boolean, 
 /**
+ * A web server always serves its files (Internet Archive), so it plays without peers.
+ */
+webSeed: boolean, 
+/**
  * Quality parsed from the title.
  */
 quality: QualityDto, 
