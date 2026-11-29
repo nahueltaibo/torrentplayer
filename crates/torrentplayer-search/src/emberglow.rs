@@ -985,6 +985,7 @@ fn candidates(raw: Vec<RawResult>, base: &Url) -> Vec<Candidate> {
             license: None,
             health: r.health,
             suspicious: r.suspicious == Some(true),
+            web_seed: false,
         })
         .collect()
 }

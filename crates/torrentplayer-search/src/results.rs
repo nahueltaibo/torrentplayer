@@ -8,7 +8,7 @@
 use std::collections::HashMap;
 
 use crate::quality::{ContentKind, Quality};
-use crate::rank::{reason, watch_score};
+use crate::rank::{reason, watch_score, web_seed_points};
 
 /// Largest provider response accepted, in bytes.
 pub const MAX_RESPONSE_BYTES: usize = 4 * 1024 * 1024;
@@ -61,6 +61,9 @@ pub struct Candidate {
     pub health: Option<String>,
     /// The seed count is a placeholder that fake listings use (and so is not kept).
     pub suspicious: bool,
+    /// The torrent has a web seed that always serves every file (Internet Archive torrents),
+    /// so it plays even without peers.
+    pub web_seed: bool,
 }
 
 /// A validated result, ready to show and add.
@@ -102,6 +105,8 @@ pub struct SearchResult {
     pub health: Option<String>,
     /// Every copy came with a placeholder seed count (a sign of a fake listing).
     pub suspicious: bool,
+    /// Some copy has a web seed that always serves every file (see [`Candidate::web_seed`]).
+    pub web_seed: bool,
     /// Quality parsed from the title, category, and size.
     pub quality: Quality,
     /// Watch score in tenths of a point (see [`crate::rank`]).
@@ -189,6 +194,7 @@ pub fn build_response(
                 existing.peers = candidate.peers;
             }
             existing.suspicious &= candidate.suspicious;
+            existing.web_seed |= candidate.web_seed;
             // A magnet link from any copy is better than following a download link.
             if existing.magnet.is_none() && address.magnet.is_some() {
                 existing.link = address.link();
@@ -227,6 +233,7 @@ pub fn build_response(
                 .filter(|h| matches!(*h, "good" | "low" | "dead" | "unknown"))
                 .map(str::to_owned),
             suspicious: candidate.suspicious,
+            web_seed: candidate.web_seed,
             quality: Quality::default(),
             watch_score: 0,
             reason: String::new(),
@@ -244,9 +251,10 @@ pub fn build_response(
         }
         // Scores are small (well under ±1000 points), so tenths fit an i32.
         #[allow(clippy::cast_possible_truncation)]
-        let score = (watch_score(r.seeders, r.peers, &r.quality) * 10.0).round() as i32;
+        let score = ((watch_score(r.seeders, r.peers, &r.quality) + web_seed_points(r)) * 10.0)
+            .round() as i32;
         r.watch_score = score;
-        r.reason = reason(r.seeders, &r.quality);
+        r.reason = reason(r.seeders, r.web_seed, &r.quality);
     }
     response.results.sort_by(|a, b| {
         // Most seeders first; unknown seeders last.
@@ -471,6 +479,7 @@ mod tests {
             license: None,
             health: None,
             suspicious: false,
+            web_seed: false,
         }
     }
 

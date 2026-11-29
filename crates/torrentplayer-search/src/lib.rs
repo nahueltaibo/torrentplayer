@@ -9,8 +9,9 @@
 //! show in under a second, with one request per search (falling back to small groups of
 //! indexers, see [`fanout`]), keeps finished searches for 10 minutes, and paces its requests
 //! below the service's rate limit (see [`cache`]). [`settle`] decides when a streamed search's
-//! best pick is stable enough to preload. Internet Archive and Academic Torrents providers can
-//! be added behind the same trait.
+//! best pick is stable enough to preload. [`InternetArchiveProvider`] searches the Internet
+//! Archive, whose torrents always have a web seed, and [`CombinedProvider`] runs several
+//! providers as one. [`tracks`] finds a song inside album and discography torrents.
 //!
 //! Provider responses are untrusted input. Streams are read by a strict, bounded parser (limits
 //! on event size, stream length, event count, results, and time). Every result is validated
@@ -27,7 +28,9 @@
 
 #![forbid(unsafe_code)]
 
+mod archive;
 pub mod cache;
+mod combined;
 mod emberglow;
 pub mod fanout;
 pub mod quality;
@@ -36,9 +39,12 @@ pub mod rank;
 pub mod results;
 pub mod settle;
 mod sse;
+pub mod tracks;
 
 use futures_util::future::BoxFuture;
 
+pub use archive::{ARCHIVE_BASE_URL, ARCHIVE_NAME, InternetArchiveProvider};
+pub use combined::CombinedProvider;
 pub use emberglow::{DEFAULT_BASE_URL, EmberglowProvider};
 pub use fanout::SearchProgress;
 pub use quality::{Codec, Container, ContentKind, Playability, Quality, Resolution, Source};

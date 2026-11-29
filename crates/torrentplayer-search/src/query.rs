@@ -90,6 +90,24 @@ impl Query {
     pub fn categories(&self) -> &[u32] {
         &self.categories
     }
+
+    /// Whether the search is limited to audio categories (Torznab 3000–3999), which ranks
+    /// results as music (see [`crate::rank`]).
+    #[must_use]
+    pub fn is_music(&self) -> bool {
+        !self.categories.is_empty() && self.categories.iter().all(|c| (3000..=3999).contains(c))
+    }
+
+    /// Whether the search may contain video: no categories, or a Movies (2000–2999) or TV
+    /// (5000–5999) one.
+    #[must_use]
+    pub fn wants_video(&self) -> bool {
+        self.categories.is_empty()
+            || self
+                .categories
+                .iter()
+                .any(|c| (2000..=2999).contains(c) || (5000..=5999).contains(c))
+    }
 }
 
 impl fmt::Debug for Query {
