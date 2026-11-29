@@ -22,8 +22,23 @@ android {
         applicationId = "io.torrentplayer.desktop"
         minSdk = 24
         targetSdk = 37
-        versionCode = tauriProperties.getProperty("tauri.android.versionCode", "1").toInt()
-        versionName = tauriProperties.getProperty("tauri.android.versionName", "1.0")
+        // CI passes a number that grows with every release, so each APK installs over the last.
+        versionCode = System.getenv("ANDROID_VERSION_CODE")?.toInt()
+            ?: tauriProperties.getProperty("tauri.android.versionCode", "1").toInt()
+        versionName = System.getenv("ANDROID_VERSION_NAME")
+            ?: tauriProperties.getProperty("tauri.android.versionName", "1.0")
+    }
+    // Release signing comes from the environment (CI secrets); without it, release APKs are unsigned.
+    val keystorePath: String? = System.getenv("ANDROID_KEYSTORE_PATH")
+    signingConfigs {
+        if (keystorePath != null) {
+            create("release") {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("ANDROID_KEY_ALIAS") ?: "release"
+                keyPassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+            }
+        }
     }
     buildTypes {
         getByName("debug") {
@@ -39,6 +54,9 @@ android {
             }
         }
         getByName("release") {
+            if (keystorePath != null) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             optimization {
                enable = true
             }
