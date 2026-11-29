@@ -5,8 +5,8 @@
 node_modules/
 /ui/dist/
 
-# Tauri generated files
-/src-tauri/gen/
+# Tauri generated files. The Android project in gen/android is source and is committed.
+/src-tauri/gen/schemas/
 
 # The FFmpeg sidecar, built by scripts/build-ffmpeg.sh
 /src-tauri/binaries/

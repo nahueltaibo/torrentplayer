@@ -13,6 +13,8 @@
 // allowed locally with a `// SAFETY:` comment. Nothing else in this crate may use it.
 #![deny(unsafe_code)]
 
+#[cfg(target_os = "android")]
+mod android;
 mod audio;
 mod cache;
 mod commands;
@@ -273,6 +275,17 @@ pub fn run() -> anyhow::Result<()> {
             }
         });
     Ok(())
+}
+
+/// Android and iOS entry point: the OS loads the library and calls this instead of `main`.
+#[cfg(mobile)]
+#[tauri::mobile_entry_point]
+fn mobile_main() {
+    #[cfg(target_os = "android")]
+    android::init_tls_verifier();
+    if let Err(error) = run() {
+        tracing::error!(error = format!("{error:#}"), "TorrentPlayer failed to start");
+    }
 }
 
 /// The longest TorrentPlayer waits for final progress and engine cleanup when it exits.
