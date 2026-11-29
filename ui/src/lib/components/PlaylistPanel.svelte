@@ -643,5 +643,25 @@
       width: min(18rem, 80vw);
       box-shadow: 0.5rem 0 1.5rem rgb(0 0 0 / 50%);
     }
+
+    /* Collapsed: only the toggle, floating over the video's corner. */
+    .strip {
+      position: absolute;
+      z-index: 6;
+      top: 0;
+      left: 0;
+      height: auto;
+      padding: 0.35rem;
+      border: none;
+      border-bottom-right-radius: 0.6rem;
+      background: rgb(15 15 20 / 70%);
+    }
+  }
+
+  /* Touch screens have no keyboard to use these with. */
+  @media (pointer: coarse) {
+    .keys {
+      display: none;
+    }
   }
 </style>

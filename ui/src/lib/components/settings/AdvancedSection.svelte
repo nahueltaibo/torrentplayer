@@ -1,6 +1,7 @@
 <!-- SPDX-License-Identifier: MIT OR Apache-2.0 -->
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { isAndroid } from '../../nativeMedia';
   import {
     chooseFfmpegDir,
     errorMessage,
@@ -187,9 +188,11 @@
       />
       <p class="status" id="advanced-ffmpeg-status" aria-live="polite">{toolsSummary}</p>
       <div class="folder-actions">
-        <button type="button" disabled={picking} onclick={() => void pickFolder()}>
-          {picking ? 'Choosing…' : 'Choose folder…'}
-        </button>
+        {#if !isAndroid}
+          <button type="button" disabled={picking} onclick={() => void pickFolder()}>
+            {picking ? 'Choosing…' : 'Choose folder…'}
+          </button>
+        {/if}
         {#if a.ffmpegDir !== null}
           <button
             type="button"

@@ -418,6 +418,14 @@
     flex-shrink: 0;
   }
 
+  /* Touch screens: at least 44 px targets. */
+  @media (pointer: coarse) {
+    .icon {
+      width: 2.75rem;
+      height: 2.75rem;
+    }
+  }
+
   .icon svg {
     width: 1.25rem;
     height: 1.25rem;
@@ -637,5 +645,20 @@
     min-width: 0;
     color: var(--text-muted);
     font-size: 0.75rem;
+  }
+
+  @media (max-width: 640px) {
+    .statusline,
+    .network {
+      flex-wrap: wrap;
+      gap: 0.25rem 0.6rem;
+    }
+  }
+
+  /* Touch screens: phones and TVs set the volume with their own buttons. */
+  @media (pointer: coarse) {
+    .volume {
+      display: none;
+    }
   }
 </style>
