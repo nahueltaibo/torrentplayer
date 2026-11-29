@@ -343,19 +343,30 @@ pub(crate) async fn choose_ffmpeg_dir(
     state: State<'_, MediaToolsState>,
     settings: State<'_, SettingsState>,
 ) -> Result<Option<SettingsView>, IpcError> {
-    let chosen = rfd::AsyncFileDialog::new()
-        .set_title("Choose the folder with ffprobe and ffmpeg")
-        .set_parent(&window)
-        .pick_folder()
-        .await;
-    let Some(folder) = chosen else {
+    let Some(folder) = pick_ffmpeg_dir(&window).await else {
         return Ok(None);
     };
-    let folder = folder.path().to_string_lossy().into_owned();
     let patch = serde_json::json!({ "advanced": { "ffmpegDir": folder } });
     let view = settings.update(&app, &patch).await?;
     state.forget();
     Ok(Some(view))
+}
+
+#[cfg(desktop)]
+async fn pick_ffmpeg_dir(window: &tauri::WebviewWindow) -> Option<String> {
+    let chosen = rfd::AsyncFileDialog::new()
+        .set_title("Choose the folder with ffprobe and ffmpeg")
+        .set_parent(window)
+        .pick_folder()
+        .await;
+    chosen.map(|folder| folder.path().to_string_lossy().into_owned())
+}
+
+/// Mobile has no folder picker or FFmpeg programs, so the choice always reads as cancelled.
+#[cfg(mobile)]
+#[allow(clippy::unused_async, reason = "matches the desktop signature")]
+async fn pick_ffmpeg_dir(_window: &tauri::WebviewWindow) -> Option<String> {
+    None
 }
 
 #[cfg(test)]

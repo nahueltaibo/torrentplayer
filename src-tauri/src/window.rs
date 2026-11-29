@@ -28,6 +28,8 @@ fn show<R: Runtime>(window: &WebviewWindow<R>) {
     if SHOWN.swap(true, Ordering::SeqCst) {
         return;
     }
+    // Mobile windows fill the screen and cannot be moved.
+    #[cfg(desktop)]
     if let Err(e) = window.center() {
         tracing::debug!(error = %e, "could not center the window");
     }

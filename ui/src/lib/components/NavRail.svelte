@@ -316,33 +316,54 @@
     white-space: nowrap;
   }
 
-  /* Small windows: icons only. */
+  /* Phones: a tab bar along the bottom (App.svelte puts it there). Back and Forward are left
+     to the system Back button. */
   @media (max-width: 640px) {
     .rail {
-      width: 2.9rem;
-      padding-inline: 0.2rem;
+      flex-direction: row;
+      gap: 0;
+      width: 100%;
+      padding: 0.15rem 0.25rem;
+      overflow: hidden;
+      border-top: 1px solid rgb(255 255 255 / 5%);
+      border-right: none;
     }
 
     .history {
-      flex-direction: column;
-      align-items: center;
+      display: none;
     }
 
-    .label {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
+    ul {
+      display: flex;
+      flex: 5;
+    }
+
+    li {
+      flex: 1;
+    }
+
+    .settings {
+      flex: 1;
+      margin-top: 0;
     }
 
     .item {
-      padding: 0.55rem 0;
+      min-height: 3.2rem;
+      padding: 0.45rem 0 0.35rem;
     }
 
     .item.active::before {
-      left: -0.2rem;
+      top: -0.15rem;
+      right: 25%;
+      bottom: auto;
+      left: 25%;
+      width: auto;
+      height: 2px;
+    }
+
+    svg {
+      width: 1.35rem;
+      height: 1.35rem;
     }
   }
 </style>

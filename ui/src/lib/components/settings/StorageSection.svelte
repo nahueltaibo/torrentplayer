@@ -2,6 +2,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { formatBytes } from '../../format';
+  import { isAndroid } from '../../nativeMedia';
   import {
     cacheUsage,
     chooseDownloadDir,
@@ -115,9 +116,11 @@
         invalid={errors['storage.downloadDir'] !== undefined}
       />
       <div class="folder-actions">
-        <button type="button" disabled={picking} onclick={() => void pickFolder()}>
-          {picking ? 'Choosing…' : 'Choose folder…'}
-        </button>
+        {#if !isAndroid}
+          <button type="button" disabled={picking} onclick={() => void pickFolder()}>
+            {picking ? 'Choosing…' : 'Choose folder…'}
+          </button>
+        {/if}
         {#if s.downloadDir !== null}
           <button
             type="button"

@@ -78,10 +78,11 @@
 
   @media (width < 640px) {
     .field {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
 
     .control {
+      min-width: 0;
       justify-content: flex-start;
     }
   }

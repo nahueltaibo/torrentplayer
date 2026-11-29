@@ -83,7 +83,10 @@ impl TorrentSource {
                     .query_pairs()
                     .any(|(k, v)| k == "xt" && v.starts_with("urn:btih:"));
                 if has_hash {
-                    Ok(Self::Magnet(link.to_owned()))
+                    // Schemes are case-insensitive, but librqbit only accepts "magnet:". Phone
+                    // keyboards capitalize the first letter of a pasted or typed link.
+                    let rest = &link["magnet:".len()..];
+                    Ok(Self::Magnet(format!("magnet:{rest}")))
                 } else {
                     Err(SourceError::Invalid)
                 }
@@ -312,6 +315,13 @@ mod tests {
             TorrentSource::parse_link("http://example.org/a.torrent"),
             Ok(TorrentSource::Url(_))
         ));
+    }
+
+    #[test]
+    fn lowercases_a_capitalized_magnet_scheme() {
+        let rest = format!("?xt=urn:btih:{HASH}&dn=Big+Buck+Bunny");
+        let source = TorrentSource::parse_link(&format!("Magnet:{rest}"));
+        assert!(matches!(source, Ok(TorrentSource::Magnet(m)) if m == format!("magnet:{rest}")));
     }
 
     #[test]

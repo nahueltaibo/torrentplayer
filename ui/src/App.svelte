@@ -416,6 +416,25 @@
     }
   }
 
+  // The Android Back button: leaves fullscreen, closes what is open, or steps back. `false`
+  // means nothing was left, and the shell sends the app to the background.
+  onMount(() => {
+    window.__torrentPlayerBack = (): boolean => {
+      if (document.fullscreenElement) {
+        void document.exitFullscreen();
+        return true;
+      }
+      if (chooser || canGoBack(history)) {
+        goBack();
+        return true;
+      }
+      return false;
+    };
+    return () => {
+      delete window.__torrentPlayerBack;
+    };
+  });
+
   function goForward(): void {
     if (canGoForward(history)) {
       go(forward(history));
@@ -1312,7 +1331,9 @@
 
   function readPlaylistOpen(): boolean {
     try {
-      return localStorage.getItem(PLAYLIST_KEY) !== 'false';
+      const saved = localStorage.getItem(PLAYLIST_KEY);
+      // Narrow screens: the panel covers the video (PlaylistPanel.svelte), so it starts closed.
+      return saved === null ? !window.matchMedia('(max-width: 720px)').matches : saved !== 'false';
     } catch {
       return true;
     }
@@ -1866,6 +1887,20 @@
     border-top: 1px solid rgb(255 255 255 / 5%);
     color: var(--text-muted);
     font-size: 0.72rem;
+  }
+
+  /* Phones: the navigation becomes a bottom tab bar (NavRail is the first child). */
+  @media (max-width: 640px) {
+    .app {
+      flex-direction: column-reverse;
+    }
+
+    footer {
+      flex-wrap: wrap;
+      gap: 0.25rem 0.75rem;
+      justify-content: space-between;
+      padding: 0.3rem 0.75rem;
+    }
   }
 
   .toasts {

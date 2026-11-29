@@ -275,6 +275,18 @@ pub fn run() -> anyhow::Result<()> {
     Ok(())
 }
 
+/// Android and iOS entry point: the OS loads the library and calls this instead of `main`.
+#[cfg(mobile)]
+#[tauri::mobile_entry_point]
+fn mobile_main() {
+    if let Err(error) = run() {
+        tracing::error!(
+            error = format!("{error:#}"),
+            "TorrentPlayer failed to start"
+        );
+    }
+}
+
 /// The longest TorrentPlayer waits for final progress and engine cleanup when it exits.
 const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(2);
 

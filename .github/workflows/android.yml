@@ -1,0 +1,102 @@
+name: Android
+
+# Builds the Android APK (arm64 and armv7, for phones and TV boxes). Pull requests keep it as a
+# workflow artifact. Pushes to main and manual runs also publish it as a GitHub release tagged
+# android-r<run number>, so it can be installed straight from the release page.
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**/*.md', 'docs/**']
+  pull_request:
+    paths-ignore: ['**/*.md', 'docs/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  apk:
+    name: Build APK
+    # Public repository: GitHub-hosted minutes are free.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: write # publish the release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Tauri builds the frontend itself (beforeBuildCommand).
+      - uses: ./.github/actions/setup
+        with:
+          build-frontend: 'false'
+
+      - name: Set up Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Add Android Rust targets
+        run: rustup target add aarch64-linux-android armv7-linux-androideabi
+
+      - name: Set version
+        run: |
+          version=$(grep -m1 '^version = ' Cargo.toml | cut -d'"' -f2)
+          echo "ANDROID_VERSION_NAME=${version}-android.${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+          echo "ANDROID_VERSION_CODE=${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+
+      # Every release must be signed with the same key, or it will not install over the last one.
+      # Without the secrets, a throwaway key still yields an installable APK for testing.
+      - name: Prepare signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          keystore="$RUNNER_TEMP/release.jks"
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$keystore"
+            password="$KEYSTORE_PASSWORD"
+          else
+            echo "::warning::ANDROID_KEYSTORE_BASE64 is not set: signing with a throwaway key, so this APK will not install over a previous one."
+            password=$(openssl rand -hex 16)
+            keytool -genkeypair -keystore "$keystore" -storetype PKCS12 -alias release \
+              -keyalg RSA -keysize 2048 -validity 365 -storepass "$password" -keypass "$password" \
+              -dname "CN=TorrentPlayer throwaway"
+          fi
+          echo "::add-mask::$password"
+          echo "ANDROID_KEYSTORE_PATH=$keystore" >> "$GITHUB_ENV"
+          echo "ANDROID_KEYSTORE_PASSWORD=$password" >> "$GITHUB_ENV"
+
+      - name: Build APK
+        run: |
+          export NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          npm --prefix ui run tauri -- android build --apk --target aarch64 armv7
+          apk=src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release.apk
+          cp "$apk" "TorrentPlayer-${ANDROID_VERSION_NAME}.apk"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: TorrentPlayer-${{ env.ANDROID_VERSION_NAME }}
+          path: TorrentPlayer-*.apk
+          if-no-files-found: error
+
+      - name: Publish release
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # The tag does not match v*.*.*, so the desktop release workflow does not start.
+        run: |
+          gh release create "android-r${GITHUB_RUN_NUMBER}" TorrentPlayer-*.apk \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Android ${ANDROID_VERSION_NAME}" \
+            --notes "Android build of ${GITHUB_SHA::7}. Download the APK on your phone and open it to install."

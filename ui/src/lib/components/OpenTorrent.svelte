@@ -79,6 +79,7 @@
       placeholder="magnet:?xt=… or https://…/file.torrent"
       autocomplete="off"
       spellcheck="false"
+      autocapitalize="off"
     />
     <button type="submit" class="primary" disabled={busy || link.trim() === ''}>Open</button>
   </form>

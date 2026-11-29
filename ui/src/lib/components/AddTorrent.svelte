@@ -527,6 +527,7 @@
       aria-label="Search, or paste a magnet or torrent link"
       autocomplete="off"
       spellcheck="false"
+      autocapitalize="off"
       list={recent.length > 0 ? 'recent-searches' : undefined}
     />
     <button type="submit" disabled={busy || link.trim().length === 0}>
@@ -544,7 +545,7 @@
       <button type="button" class="secondary" onclick={() => fileInput?.click()}>
         Open .torrent file
       </button>
-      <span class="hint">or drop one anywhere on this window</span>
+      <span class="hint drop">or drop one anywhere on this window</span>
     </div>
     {#if recent.length > 0}
       <div class="recent" role="group" aria-label="Recent searches">
@@ -661,6 +662,31 @@
     display: flex;
     gap: 0.5rem;
     width: min(40rem, 100%);
+  }
+
+  /* Phones: the search field gets a row of its own, with the category and button below. */
+  @media (max-width: 640px) {
+    form {
+      flex-wrap: wrap;
+    }
+
+    form input[type='text'] {
+      flex-basis: 100%;
+      order: -1;
+    }
+
+    form select.category {
+      flex: 1;
+      max-width: none;
+      min-height: 2.75rem;
+    }
+  }
+
+  /* Touch screens have nothing to drop files from. */
+  @media (pointer: coarse) {
+    .drop {
+      display: none;
+    }
   }
 
   input[type='text'] {

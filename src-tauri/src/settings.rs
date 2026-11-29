@@ -786,6 +786,17 @@ pub(crate) async fn choose_download_dir(
     state.update(&app, &patch).await.map(Some)
 }
 
+/// Mobile has no folder picker: downloads stay in the app's own storage.
+#[cfg(mobile)]
+#[allow(clippy::unused_async, reason = "matches the desktop signature")]
+async fn pick_download_dir(
+    _window: &tauri::WebviewWindow,
+    _state: &SettingsState,
+) -> Option<String> {
+    None
+}
+
+#[cfg(desktop)]
 async fn pick_download_dir(window: &tauri::WebviewWindow, state: &SettingsState) -> Option<String> {
     let start = state.download_dir(&state.current());
     let mut dialog = rfd::AsyncFileDialog::new()

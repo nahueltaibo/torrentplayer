@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: MIT OR Apache-2.0 -->
 <script lang="ts">
-  import { onDestroy, onMount, tick, type Snippet } from 'svelte';
+  import { onDestroy, onMount, tick, untrack, type Snippet } from 'svelte';
   import { SvelteMap } from 'svelte/reactivity';
   import {
     AudioDecodeWatch,
@@ -45,6 +45,7 @@
     type SubtitleCues,
   } from '../subtitles';
   import { PlaybackTimer } from '../metrics';
+  import { attachNativeMedia, followNativeFullscreen } from '../nativeMedia';
   import { followNetwork, pausedMessage } from '../network';
   import { pollWhileVisible, reportDue, type ReportedPosition } from '../poll';
   import { SeekGate } from '../seekgate';
@@ -197,6 +198,33 @@
             ? null
             : audioNotice(audioInfo, audioDecoding, hasCounters))),
   );
+  // Media notification and lock-screen controls on Android. Re-attaches only when the element
+  // changes; the title and next item are read at each report.
+  $effect(() => {
+    const media = video;
+    if (!media) {
+      return;
+    }
+    return untrack(() =>
+      attachNativeMedia(
+        media,
+        () => ({
+          title: audio?.title ?? stream.fileName,
+          subtitle: audio?.album ?? null,
+          hasNext: nextTitle !== null && onPlayNext !== undefined,
+        }),
+        { next: () => onPlayNext?.() },
+      ),
+    );
+  });
+  // Android: fullscreen hides the system bars, and wide video turns the screen sideways.
+  $effect(() => {
+    const media = video;
+    if (!media) {
+      return;
+    }
+    return followNativeFullscreen(() => !audio && media.videoWidth > media.videoHeight);
+  });
   $effect(() => {
     if (!converting || !firstFrameSeen) {
       return;
